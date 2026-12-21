@@ -176,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       controller: _server,
                       textDirection: TextDirection.ltr,
-                      decoration: InputDecoration(labelText: s.serverAddress, hintText: 'http://10.0.2.2:8000/api/v1'),
+                      decoration: InputDecoration(labelText: s.serverAddress, hintText: 'https://feloosy.wasmer.app/api/v1'),
                     ),
                 ],
               ),
