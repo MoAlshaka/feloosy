@@ -227,39 +227,33 @@ class _BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
-          child: Stack(
-            clipBehavior: Clip.none,
+          height: 66,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  for (final i in left) _item(i),
-                  const SizedBox(width: 74),
-                  for (final i in right) _item(i),
-                ],
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: -14,
+              for (final i in left) _item(i),
+              SizedBox(
+                width: 62,
                 child: Center(
-                  child: Material(
-                    // ignore: prefer_const_constructors
-                    elevation: 0,
-                    color: Tokens.primary,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: onAdd,
-                      child: const SizedBox(
-                        width: 54,
-                        height: 54,
-                        child: Icon(Icons.add, size: 28, color: Tokens.primaryInk),
+                  child: Transform.translate(
+                    offset: const Offset(0, -10),
+                    child: Material(
+                      elevation: 0,
+                      color: Tokens.primary,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: onAdd,
+                        child: const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(Icons.add, size: 26, color: Tokens.primaryInk),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
+              for (final i in right) _item(i),
             ],
           ),
         ),

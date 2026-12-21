@@ -297,7 +297,7 @@ class AppState extends ChangeNotifier {
       'occurred_on': Dates.iso(occurredOn),
       if (note != null && note.isNotEmpty) 'note': note,
       if (type == 'transfer' && transferAccountId != null) 'transfer_account_id': transferAccountId,
-      if (type == 'transfer' && transferAmountMinor != null && transferCurrency != null)
+      if (type == 'transfer' && transferAmountMinor != null && transferAmountMinor > 0 && transferCurrency != null)
         'transfer_amount': _amountString(transferAmountMinor, transferCurrency),
       'client_uuid': _uuid.v4(),
     };

@@ -122,10 +122,13 @@ class _DebtsScreenState extends State<DebtsScreen> {
                             ),
                             TextButton(
                               onPressed: () async {
-                                await app.payInstallment(debt.nextDue!.id);
+                                final ok = await app.payInstallment(
+                                  debt.nextDue!.id,
+                                  accountId: app.accounts.isEmpty ? null : app.accounts.first.id,
+                                );
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(app.s.paid)),
+                                  SnackBar(content: Text(ok ? app.s.paid : (app.error ?? app.s.error))),
                                 );
                               },
                               child: Text(s.markPaid),
@@ -195,7 +198,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
                 final value = Money.parse(total.text, currency: app.baseCurrency);
                 final installments = int.tryParse(count.text) ?? 1;
                 if (value <= 0 || counterparty.text.trim().isEmpty) return;
-                await app.addDebt(
+                final ok = await app.addDebt(
                   direction: owedByMe ? 'owed_by_me' : 'owed_to_me',
                   counterparty: counterparty.text.trim(),
                   totalMinor: value,
@@ -203,7 +206,12 @@ class _DebtsScreenState extends State<DebtsScreen> {
                   installments: installments,
                   firstDue: DateTime.now().add(const Duration(days: 30)),
                 );
-                if (context.mounted) Navigator.pop(context);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(ok ? app.s.saved : (app.error ?? app.s.error))),
+                  );
+                }
               },
               child: Text(app.s.save),
             ),

@@ -9,6 +9,7 @@ import '../widgets/budget_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
 import '../widgets/section_card.dart';
+import 'debts_screen.dart';
 
 Color hexColor(String hex) {
   final parsed = int.tryParse(hex.replaceAll('#', ''), radix: 16);
@@ -443,35 +444,47 @@ class _DebtsSummary extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return SectionCard(
-      title: app.s.debts,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(app.s.owedByMe, style: const TextStyle(fontSize: 11.5, color: Tokens.textMute)),
-                const SizedBox(height: 3),
-                MoneyText(_int(app.debtTotals['owed_by_me_minor']),
-                    currency: app.baseCurrency,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.danger)),
-              ],
-            ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebtsScreen())),
+        child: SectionCard(
+          title: app.s.debts,
+          action: Icon(
+            app.isArabic ? Icons.chevron_left : Icons.chevron_right,
+            size: 20,
+            color: Tokens.textMute,
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(app.s.owedToMe, style: const TextStyle(fontSize: 11.5, color: Tokens.textMute)),
-                const SizedBox(height: 3),
-                MoneyText(_int(app.debtTotals['owed_to_me_minor']),
-                    currency: app.baseCurrency,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.ok)),
-              ],
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(app.s.owedByMe, style: const TextStyle(fontSize: 11.5, color: Tokens.textMute)),
+                    const SizedBox(height: 3),
+                    MoneyText(_int(app.debtTotals['owed_by_me_minor']),
+                        currency: app.baseCurrency,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.danger)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(app.s.owedToMe, style: const TextStyle(fontSize: 11.5, color: Tokens.textMute)),
+                    const SizedBox(height: 3),
+                    MoneyText(_int(app.debtTotals['owed_to_me_minor']),
+                        currency: app.baseCurrency,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.ok)),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

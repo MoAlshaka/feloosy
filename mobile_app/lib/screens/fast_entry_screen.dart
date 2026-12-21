@@ -43,9 +43,19 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
     _amount = widget.initialAmountMinor ?? 0;
     final app = context.read<AppState>();
     _accountId = app.accounts.isEmpty ? null : app.accounts.first.id;
+    _syncTransferDestination(app);
     if (_categoryId == null) {
       final first = app.categories.where((c) => c.type == _type).toList();
       _categoryId = first.isEmpty ? null : first.first.id;
+    }
+  }
+
+  void _syncTransferDestination(AppState app) {
+    final others = app.accounts.where((a) => a.id != _accountId).toList();
+    if (others.isEmpty) {
+      _toAccountId = null;
+    } else if (_toAccountId == null || _toAccountId == _accountId || !others.any((a) => a.id == _toAccountId)) {
+      _toAccountId = others.first.id;
     }
   }
 
@@ -62,26 +72,42 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
     return account.isEmpty ? app.baseCurrency : account.first.currency;
   }
 
+  String get _toCurrency {
+    final app = context.read<AppState>();
+    final account = app.accounts.where((a) => a.id == _toAccountId).toList();
+    return account.isEmpty ? _currency : account.first.currency;
+  }
+
   Future<void> _save() async {
     final app = context.read<AppState>();
 
     if (_amount <= 0) {
-      setState(() => _error = app.s.amount);
+      setState(() => _error = app.s.pick('اكتب المبلغ الأول', 'Enter an amount first'));
       return;
     }
     if (_accountId == null) {
       setState(() => _error = app.s.chooseAccount);
       return;
     }
-    if (_type == 'transfer' && (_toAccountId == null || _toAccountId == _accountId)) {
-      setState(() => _error = app.s.toAccount);
-      return;
+    if (_type == 'transfer') {
+      if (app.accounts.length < 2) {
+        setState(() => _error = app.s.pick('لازم يكون عندك حسابين على الأقل عشان تحوّل بينهم', 'You need at least 2 accounts to transfer'));
+        return;
+      }
+      if (_toAccountId == null || _toAccountId == _accountId) {
+        setState(() => _error = app.s.pick('اختار حساب تاني للتحويل إليه', 'Choose a different destination account'));
+        return;
+      }
     }
 
     setState(() {
       _saving = true;
       _error = null;
     });
+
+    final receivedRaw = _received.text.trim();
+    final parsedReceived = receivedRaw.isEmpty ? null : Money.parse(receivedRaw, currency: _toCurrency);
+    final transferAmountMinor = (parsedReceived != null && parsedReceived > 0) ? parsedReceived : null;
 
     final ok = await app.addTransaction(
       type: _type,
@@ -92,8 +118,8 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
       occurredOn: _date,
       note: _note.text.trim().isEmpty ? null : _note.text.trim(),
       transferAccountId: _type == 'transfer' ? _toAccountId : null,
-      transferAmountMinor: _type == 'transfer' ? Money.parse(_received.text, currency: _currency) : null,
-      transferCurrency: _type == 'transfer' ? _currency : null,
+      transferAmountMinor: _type == 'transfer' ? transferAmountMinor : null,
+      transferCurrency: _type == 'transfer' && transferAmountMinor != null ? _toCurrency : null,
     );
 
     if (!mounted) return;
@@ -160,7 +186,10 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
                 onSelectionChanged: (value) {
                   setState(() {
                     _type = value.first;
-                    if (_type != 'transfer') {
+                    _error = null;
+                    if (_type == 'transfer') {
+                      _syncTransferDestination(app);
+                    } else {
                       final options = app.categories.where((c) => c.type == _type).toList();
                       _categoryId = options.isEmpty ? null : options.first.id;
                     }
@@ -205,7 +234,10 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
                           ChoiceChip(
                             label: Text('${account.name} · ${account.currency}'),
                             selected: account.id == _accountId,
-                            onSelected: (_) => setState(() => _accountId = account.id),
+                            onSelected: (_) => setState(() {
+                              _accountId = account.id;
+                              if (_type == 'transfer') _syncTransferDestination(app);
+                            }),
                           ),
                       ],
                     ),
@@ -213,18 +245,24 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
                     if (_type == 'transfer') ...[
                       Text(s.toAccount, style: const TextStyle(fontSize: 12, color: Tokens.textDim, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final account in app.accounts)
-                            ChoiceChip(
-                              label: Text(account.name),
-                              selected: account.id == _toAccountId,
-                              onSelected: (_) => setState(() => _toAccountId = account.id),
-                            ),
-                        ],
-                      ),
+                      if (app.accounts.where((a) => a.id != _accountId).isEmpty)
+                        Text(
+                          s.pick('ضيف حساب تاني من الإعدادات ← الحسابات عشان تقدر تحوّل بين حساباتك', 'Add a second account in Settings → Accounts to transfer'),
+                          style: const TextStyle(fontSize: 12, color: Tokens.warn),
+                        )
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final account in app.accounts.where((a) => a.id != _accountId))
+                              ChoiceChip(
+                                label: Text('${account.name} · ${account.currency}'),
+                                selected: account.id == _toAccountId,
+                                onSelected: (_) => setState(() => _toAccountId = account.id),
+                              ),
+                          ],
+                        ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: _received,
@@ -323,6 +361,15 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Tokens.danger, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   AmountKeypad(
                     currency: _currency,
                     accent: _tone,
