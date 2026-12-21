@@ -1,0 +1,33 @@
+# Optional: platform cron for feloosy on Wasmer Edge.
+#
+# Rename this file to app.yaml and redeploy if you want Wasmer itself to run the
+# scheduled work. If the deploy does not pick it up, delete it and point any
+# external scheduler at the token-guarded endpoint instead:
+#
+#   curl -fsS -X POST "https://feloosy.wasmer.app/internal/tick" \
+#        -H "Authorization: Bearer $CRON_TOKEN"
+#
+# Both routes run the same command: php artisan feloosy:tick
+kind: wasmer.io/App.v0
+name: feloosy
+
+jobs:
+  # Bills, budget thresholds, installment reminders and the optional daily nudge.
+  # Every reminder is deduplicated by key, so running it more often is harmless.
+  - name: feloosy-tick
+    trigger: '*/5 * * * *'
+    timeout: 2m
+    retries: 1
+    action:
+      execute:
+        command: php
+        cli_args: ['artisan', 'feloosy:tick']
+
+  # Schema before a new version takes traffic.
+  - name: feloosy-migrate
+    trigger: pre-deployment
+    timeout: 5m
+    action:
+      execute:
+        command: php
+        cli_args: ['artisan', 'migrate', '--force']
