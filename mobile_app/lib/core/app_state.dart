@@ -183,6 +183,7 @@ class AppState extends ChangeNotifier {
       offline = false;
       ready = true;
       error = null;
+      await loadTransactions();
       if (pendingCount > 0) {
         await flushPending();
       }
