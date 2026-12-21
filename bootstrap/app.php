@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->validateCsrfTokens(except: [
+            'internal/tick',
+        ]);
+
         $middleware->web(prepend: [
             \App\Http\Middleware\NormalizeDateInput::class,
         ]);
