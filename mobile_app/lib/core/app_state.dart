@@ -31,6 +31,7 @@ class AppState extends ChangeNotifier {
   List<Tx> transactions = [];
   List<Goal> goals = [];
   List<Debt> debts = [];
+  List<Map<String, dynamic>> exchangeRates = [];
   List<MonthPoint> monthly = [];
   List<CategorySlice> topExpense = [];
   List<CategorySlice> topIncome = [];
@@ -153,6 +154,7 @@ class AppState extends ChangeNotifier {
     transactions = [];
     goals = [];
     debts = [];
+    exchangeRates = [];
     monthly = [];
     topExpense = [];
     topIncome = [];
@@ -432,6 +434,50 @@ class AppState extends ChangeNotifier {
         'contributed_on': Dates.iso(DateTime.now()),
       });
       await loadGoals();
+      return true;
+    } on ApiException catch (e) {
+      error = e.message;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> loadExchangeRates() async {
+    try {
+      final response = await _api.get('/currencies');
+      exchangeRates = _list(response['rates']);
+      notifyListeners();
+    } on ApiException catch (_) {
+      notifyListeners();
+    }
+  }
+
+  Future<bool> addExchangeRate({
+    required String currencyCode,
+    required String rate,
+    required DateTime effectiveDate,
+  }) async {
+    try {
+      await _api.post('/currencies/rates', {
+        'currency_code': currencyCode.toUpperCase(),
+        'rate': rate.trim(),
+        'effective_date': Dates.iso(effectiveDate),
+      });
+      await loadExchangeRates();
+      await refresh(silent: true);
+      return true;
+    } on ApiException catch (e) {
+      error = e.message;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteExchangeRate(int id) async {
+    try {
+      await _api.delete('/currencies/rates/$id');
+      await loadExchangeRates();
+      await refresh(silent: true);
       return true;
     } on ApiException catch (e) {
       error = e.message;

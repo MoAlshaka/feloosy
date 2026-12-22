@@ -11,6 +11,7 @@ import '../widgets/money_text.dart';
 import '../widgets/section_card.dart';
 import 'accounts_screen.dart';
 import 'debts_screen.dart';
+import 'exchange_rates_screen.dart';
 
 Color hexColor(String hex) {
   final parsed = int.tryParse(hex.replaceAll('#', ''), radix: 16);
@@ -277,9 +278,12 @@ class _BalanceCard extends StatelessWidget {
           if (app.hasRateGap)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                app.s.pick('فيه حساب من غير سعر صرف', 'An account has no rate'),
-                style: const TextStyle(fontSize: 11, color: Tokens.warn),
+              child: InkWell(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExchangeRatesScreen())),
+                child: Text(
+                  app.s.pick('فيه حساب من غير سعر صرف — اضغط لإضافته', 'An account has no rate — tap to add'),
+                  style: const TextStyle(fontSize: 11.5, color: Tokens.warn, decoration: TextDecoration.underline),
+                ),
               ),
             ),
           const SizedBox(height: 16),

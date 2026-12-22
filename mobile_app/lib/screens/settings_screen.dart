@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../widgets/section_card.dart';
 import 'accounts_screen.dart';
 import 'debts_screen.dart';
+import 'exchange_rates_screen.dart';
 import 'goals_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -59,6 +60,9 @@ class SettingsScreen extends StatelessWidget {
               }),
               _row(context, Icons.credit_card_outlined, s.debts, () {
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebtsScreen()));
+              }),
+              _row(context, Icons.currency_exchange, s.pick('أسعار الصرف', 'Exchange rates'), () {
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExchangeRatesScreen()));
               }),
             ],
           ),
