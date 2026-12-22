@@ -7,6 +7,7 @@ import '../core/money.dart';
 import '../core/theme.dart';
 import '../widgets/amount_keypad.dart';
 import '../widgets/category_picker.dart';
+import 'accounts_screen.dart';
 
 /// The two-tap entry screen: keypad, recent categories, templates, save.
 class FastEntryScreen extends StatefulWidget {
@@ -226,29 +227,73 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
                     ],
                     Text(s.account, style: const TextStyle(fontSize: 12, color: Tokens.textDim, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final account in app.accounts)
-                          ChoiceChip(
-                            label: Text('${account.name} · ${account.currency}'),
-                            selected: account.id == _accountId,
-                            onSelected: (_) => setState(() {
-                              _accountId = account.id;
+                    if (app.accounts.isEmpty)
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final newId = await showAddAccountDialog(context, app);
+                          if (newId != null && mounted) {
+                            setState(() {
+                              _accountId = newId;
+                              _error = null;
                               if (_type == 'transfer') _syncTransferDestination(app);
-                            }),
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(s.pick('إضافة حساب جديد', 'Add new account')),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final account in app.accounts)
+                            ChoiceChip(
+                              label: Text('${account.name} · ${account.currency}'),
+                              selected: account.id == _accountId,
+                              onSelected: (_) => setState(() {
+                                _accountId = account.id;
+                                _error = null;
+                                if (_type == 'transfer') _syncTransferDestination(app);
+                              }),
+                            ),
+                          ActionChip(
+                            avatar: const Icon(Icons.add, size: 16, color: Tokens.primary),
+                            label: Text(s.pick('حساب جديد', 'New account')),
+                            onPressed: () async {
+                              final newId = await showAddAccountDialog(context, app);
+                              if (newId != null && mounted) {
+                                setState(() {
+                                  _accountId ??= newId;
+                                  _error = null;
+                                  if (_type == 'transfer') _syncTransferDestination(app);
+                                });
+                              }
+                            },
                           ),
-                      ],
-                    ),
+                        ],
+                      ),
                     const SizedBox(height: 14),
                     if (_type == 'transfer') ...[
                       Text(s.toAccount, style: const TextStyle(fontSize: 12, color: Tokens.textDim, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
                       if (app.accounts.where((a) => a.id != _accountId).isEmpty)
-                        Text(
-                          s.pick('ضيف حساب تاني من الإعدادات ← الحسابات عشان تقدر تحوّل بين حساباتك', 'Add a second account in Settings → Accounts to transfer'),
-                          style: const TextStyle(fontSize: 12, color: Tokens.warn),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final newId = await showAddAccountDialog(context, app);
+                            if (newId != null && mounted) {
+                              setState(() {
+                                if (_accountId == null) {
+                                  _accountId = newId;
+                                } else {
+                                  _toAccountId = newId;
+                                }
+                                _error = null;
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(s.pick('إضافة حساب تاني للتحويل', 'Add second account for transfer')),
                         )
                       else
                         Wrap(
@@ -259,7 +304,10 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
                               ChoiceChip(
                                 label: Text('${account.name} · ${account.currency}'),
                                 selected: account.id == _toAccountId,
-                                onSelected: (_) => setState(() => _toAccountId = account.id),
+                                onSelected: (_) => setState(() {
+                                  _toAccountId = account.id;
+                                  _error = null;
+                                }),
                               ),
                           ],
                         ),
@@ -343,11 +391,6 @@ class _FastEntryScreenState extends State<FastEntryScreen> {
                         ),
                       ],
                     ),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(_error!, style: const TextStyle(color: Tokens.danger, fontSize: 12)),
-                      ),
                   ],
                 ),
               ),

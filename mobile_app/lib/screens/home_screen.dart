@@ -9,6 +9,7 @@ import '../widgets/budget_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_text.dart';
 import '../widgets/section_card.dart';
+import 'accounts_screen.dart';
 import 'debts_screen.dart';
 
 Color hexColor(String hex) {
@@ -295,32 +296,61 @@ class _BalanceCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final account in app.accounts.take(4))
-                Container(
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountsScreen())),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Tokens.lineSoft),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(color: hexColor(account.color), shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(account.name, style: const TextStyle(fontSize: 11.5, color: Tokens.textDim)),
+                        const SizedBox(width: 6),
+                        MoneyText(
+                          account.balanceMinor,
+                          currency: account.currency,
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountsScreen())),
+                child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.18),
+                    color: Tokens.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Tokens.lineSoft),
+                    border: Border.all(color: Tokens.primary.withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(color: hexColor(account.color), shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(account.name, style: const TextStyle(fontSize: 11.5, color: Tokens.textDim)),
-                      const SizedBox(width: 6),
-                      MoneyText(
-                        account.balanceMinor,
-                        currency: account.currency,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                      const Icon(Icons.add, size: 14, color: Tokens.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        app.accounts.isEmpty
+                            ? app.s.pick('إضافة حساب', 'Add account')
+                            : app.s.accounts,
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Tokens.primary),
                       ),
                     ],
                   ),
                 ),
+              ),
             ],
           ),
         ],

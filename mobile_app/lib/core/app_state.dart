@@ -350,6 +350,44 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<int?> addAccount({
+    required String name,
+    required String type,
+    required String currencyCode,
+    int openingBalanceMinor = 0,
+  }) async {
+    try {
+      final response = await _api.post('/accounts', {
+        'name': name.trim(),
+        'type': type,
+        'currency_code': currencyCode.toUpperCase(),
+        'opening_balance': _amountString(openingBalanceMinor, currencyCode),
+      });
+      await refresh(silent: true);
+      final account = response['account'];
+      if (account is Map<String, dynamic> && account['id'] is num) {
+        return (account['id'] as num).toInt();
+      }
+      return accounts.isNotEmpty ? accounts.last.id : 0;
+    } on ApiException catch (e) {
+      error = e.message;
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> deleteAccount(int id) async {
+    try {
+      await _api.delete('/accounts/$id');
+      await refresh(silent: true);
+      return true;
+    } on ApiException catch (e) {
+      error = e.message;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> deleteTransaction(int id) async {
     try {
       await _api.delete('/transactions/$id');
