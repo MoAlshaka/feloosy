@@ -59,7 +59,7 @@ class DebtService
         });
     }
 
-    /** Mark an installment paid, optionally writing the matching expense. */
+    /** Mark an installment paid, optionally writing the matching income/expense. */
     public function pay(Installment $installment, bool $createTransaction = false, ?int $accountId = null): Installment
     {
         if ($installment->isPaid()) {
@@ -72,7 +72,7 @@ class DebtService
 
             if ($createTransaction && $accountId) {
                 $transaction = $this->transactions->create($debt->user, [
-                    'type' => 'expense',
+                    'type' => $debt->direction === 'owed_to_me' ? 'income' : 'expense',
                     'account_id' => $accountId,
                     'amount' => Money::fromMinor($installment->amount_minor, Currency::unitOf($debt->currency_code)),
                     'occurred_on' => now()->toDateString(),
@@ -92,9 +92,16 @@ class DebtService
 
     public function unpay(Installment $installment): Installment
     {
-        $installment->update(['paid_at' => null, 'paid_transaction_id' => null]);
+        return DB::transaction(function () use ($installment) {
+            $txId = $installment->paid_transaction_id;
+            $installment->update(['paid_at' => null, 'paid_transaction_id' => null]);
 
-        return $installment->refresh();
+            if ($txId) {
+                \App\Models\Transaction::query()->whereKey($txId)->delete();
+            }
+
+            return $installment->refresh();
+        });
     }
 
     /** @return array<int, array{debt: Debt, paid_minor: int, remaining_minor: int, percent: float, next_due: ?Installment, overdue: int}> */
