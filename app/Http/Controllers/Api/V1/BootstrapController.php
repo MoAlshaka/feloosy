@@ -78,6 +78,7 @@ class BootstrapController extends Controller
         $rows = DB::table('transactions')
             ->where('user_id', $user->id)
             ->where('type', 'expense')
+            ->whereNotNull('category_id')
             ->whereDate('occurred_on', '>=', now()->subDays(60)->toDateString())
             ->selectRaw('category_id, amount_minor, currency_code, COUNT(*) as uses')
             ->groupBy('category_id', 'amount_minor', 'currency_code')
@@ -87,14 +88,18 @@ class BootstrapController extends Controller
 
         $categories = $user->categories->keyBy('id');
 
-        return $rows->map(fn ($row) => [
-            'category_id' => $row->category_id,
-            'name' => $categories[$row->category_id]->label() ?? '',
-            'color' => $categories[$row->category_id]->color ?? '#2DD4BF',
-            'amount_minor' => (int) $row->amount_minor,
-            'currency_code' => $row->currency_code,
-            'uses' => (int) $row->uses,
-        ])->all();
+        return $rows->map(function ($row) use ($categories) {
+            $category = $categories->get($row->category_id);
+
+            return [
+                'category_id' => $row->category_id,
+                'name' => $category?->label() ?? '',
+                'color' => $category?->color ?? '#2DD4BF',
+                'amount_minor' => (int) $row->amount_minor,
+                'currency_code' => $row->currency_code,
+                'uses' => (int) $row->uses,
+            ];
+        })->filter(fn ($row) => $row['name'] !== '')->values()->all();
     }
 
     private function currencies($user): array

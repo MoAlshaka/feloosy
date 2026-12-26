@@ -20,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _registering = false;
   bool _showServer = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -137,9 +138,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _password,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           textDirection: TextDirection.ltr,
-                          decoration: InputDecoration(labelText: s.password),
+                          decoration: InputDecoration(
+                            labelText: s.password,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                size: 20,
+                                color: Tokens.textMute,
+                              ),
+                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            ),
+                          ),
                           validator: (value) => (value == null || value.length < 8) ? s.password : null,
                         ),
                       ],

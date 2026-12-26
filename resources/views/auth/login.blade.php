@@ -19,7 +19,12 @@
             </div>
             <div class="field">
                 <label for="password">{{ __('auth.password') }}</label>
-                <input id="password" type="password" name="password" required autocomplete="current-password" dir="ltr">
+                <div class="pw-wrap">
+                    <input id="password" type="password" name="password" required autocomplete="current-password" dir="ltr">
+                    <button type="button" class="pw-toggle" data-pw-toggle="password" aria-label="Show password">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
                 @error('password')<span class="error">{{ $message }}</span>@enderror
             </div>
             <label class="check" style="margin-bottom: 16px">
